@@ -15,6 +15,8 @@
 ## Rules
 
 ### schema
+- Override (patch) schemas are built from field types without defaults. Never use `.partial()` or
+  `.default().optional()` for an override: zod 4 fills defaults there and silently resets base values.
 - zod is the single source of truth for the document format and API contracts. Export inferred
   types (`z.infer`) and never hand-write a parallel interface.
 - Doc changes bump `DOC_VERSION` and add a tested migration. Nodes are stored in an **id-keyed map**
@@ -40,7 +42,16 @@
 ### renderers
 - Consume `RenderList` only. Diff and write only what changed. Use transforms rather than
   top/left. Containers use `contain: strict`.
+- Line nodes are reused by (text, font): text shaping by the browser is the dominant commit cost, so
+  a line whose text didn't change must only move. Reuse can reorder nodes; hosts call `settle()`
+  when motion stops to restore reading order (selection, copy, screen readers).
+- No `will-change` on line nodes: hundreds of compositor layers cost more than they save.
 - The canvas renderer must emit an accessible, visually-hidden DOM text mirror in reading order.
+
+### benches
+- `bench/*.bench.test.ts` run the SPEC §8 reference scene in headless Chromium and gate on the
+  median p95 of 3 rounds (single rounds flap on shared machines). Don't loosen budgets to pass;
+  find the cost.
 
 ### editor
 - The stage is driven by the store and engine outside React. React renders panels and inspectors

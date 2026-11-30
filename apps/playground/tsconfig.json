@@ -1,0 +1,5 @@
+{
+  "extends": "@jitter/config/tsconfig.base.json",
+  "compilerOptions": { "types": ["vite/client", "node"] },
+  "include": ["src", "*.config.ts"]
+}

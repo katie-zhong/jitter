@@ -21,6 +21,8 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
+.vitest/
+__screenshots__/
 .eslintcache
 npm-debug.log*
 pnpm-debug.log*

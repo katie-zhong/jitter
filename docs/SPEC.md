@@ -168,7 +168,7 @@ FontStack = [primary, ...scriptFallbacks, emojiFont]
 
 ---
 
-## 7. Responsive layout (Proposed: hybrid)
+## 7. Responsive layout (Decided: hybrid)
 
 The problem has six dimensions: geometry, typography, structure, content overflow and page
 height, media, and embedding (component width ≠ window width).
@@ -252,7 +252,47 @@ Total through Phase 6: about **32–44 weeks** (roughly 8–11 months) for one b
 
 ---
 
-## 12. Open questions
+## 12. Phase status
 
-1. Confirm the **responsive hybrid model** (§7). It shapes the doc schema, so it must be settled
-   before Phase 0 ends.
+### Phase 0: engine spike and perf harness (done)
+
+Exit criterion met: the editorial demo is rebuilt from a JSON doc
+(`apps/playground/public/docs/editorial.json`) and rendered by `@jitter/engine` + `@jitter/render-dom`,
+with dragging, breakpoints (base / tablet / phone) and live timings in `apps/playground`.
+
+Built:
+- `@jitter/schema`: doc format v1 (frames, fitText, obstacles, stories, breakpoints with sparse
+  overrides, constraints, `px`/`cqw`/`vh`/`clamp` units, slots), `migrateDoc` with versioning.
+  Override schemas never fill defaults (zod 4 fills defaults inside `.partial()`; this is tested).
+- `@jitter/engine`: Pretext wrapper (the only Pretext import), exact multi-interval band queries for
+  rects, ellipses and polygons with holes (union for obstacles, intersection for regions), story
+  threading across columns and frames, `grow` with balanced columns (warm-started search, about 2
+  passes per frame in steady state), fit text, rotation of obstacles, content/fixed/viewport height,
+  scale-to-fit.
+- `@jitter/render-dom`: keyed line reuse (a line whose text is unchanged only moves), `settle()` to
+  restore reading order after motion.
+- Perf gate (`pnpm bench`), median of 3 rounds of 300 frames of the §8 reference scene with all 6
+  obstacles moving every frame. Measured in this repo's cloud container (2.1 GHz Xeon vCPU, headless
+  Chromium):
+
+  | | p50 | p95 | budget |
+  |---|---|---|---|
+  | layout | 0.5 ms | 1.3–1.4 ms | 4 ms |
+  | DOM commit (writes + forced style/layout) | 2.1 ms | 3.1–3.6 ms | 4 ms |
+
+  Commit passes with a thin margin on this machine; it must be re-measured on a real mid-range laptop
+  and phone. Keyed reuse cut text writes from ~300 to ~60 per frame; text shaping by the browser is
+  the dominant remaining cost.
+
+Known limitations (scheduled, not bugs):
+- Frames ignore `rotation` (obstacles honour it). Rotated frames need local-space layout (Phase 2).
+- Wrap padding is axis-aligned (`padX`/`padY`), not a true polygon offset (Phase 4, Clipper).
+- Text is left-aligned only; no justification or hyphenation yet (Phase 1/4).
+- Changing the container width re-runs fit-text searches at new sizes, each preparing the headline
+  at a new font size; resizing is noticeably slower than dragging. Cache across sizes in Phase 1.
+- No accessible reading-order mirror yet; line nodes are real DOM text in reading order once
+  `settle()` runs (Phase 1, with exports).
+
+## 13. Open questions
+
+None blocking. Next: Phase 1 (editor MVP).

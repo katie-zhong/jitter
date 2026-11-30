@@ -10,8 +10,9 @@ Visual drag-and-drop editor for text and image layouts, built on
 
 ```
 apps/
-  web/            Next.js App Router (strict TS, Tailwind): marketing, auth, dashboard, editor shell
-  api/            Hono REST API on Node, all routes under /api/v1/*
+  web/            Next.js App Router (strict TS, Tailwind): marketing, auth, dashboard, editor shell  (not created yet)
+  api/            Hono REST API on Node, all routes under /api/v1/*  (not created yet)
+  playground/     Vite dev app: renders docs from JSON, drag obstacles, live perf stats
 packages/
   schema/         zod schemas: the Jitter document format + API request/response contracts (single source of truth for types)
   engine/         pretext wrapper + layout pass. Framework-free, browser-only, no DOM writes
@@ -57,8 +58,8 @@ Workspace-specific rules live in `apps/web/CLAUDE.md`, `apps/api/CLAUDE.md` and 
    `pnpm --filter @jitter/engine lint typecheck test`, or `pnpm lint && pnpm typecheck && pnpm test`
    from the root for cross-cutting changes. Report failures honestly. Never skip or disable a test
    to get green.
-3. **Changes to `packages/engine` or the renderers also run `pnpm --filter @jitter/engine bench`**,
-   and must stay within the perf budget in SPEC.md §8.
+3. **Changes to `packages/engine` or the renderers also run `pnpm bench`** (engine layout gate and
+   render-dom commit gate), and must stay within the perf budget in SPEC.md §8. Report the numbers.
 4. A PostToolUse hook auto-runs eslint/prettier (TS) and ruff (Python) on edited files. Don't fight
    the formatter.
 
@@ -70,4 +71,6 @@ Workspace-specific rules live in `apps/web/CLAUDE.md`, `apps/api/CLAUDE.md` and 
 | Dev (all) | `pnpm dev` |
 | Lint / typecheck / test (all) | `pnpm lint` · `pnpm typecheck` · `pnpm test` |
 | One workspace | `pnpm --filter <name> <script>` |
+| Benchmarks (perf gate) | `pnpm bench` |
+| Playground | `pnpm --filter @jitter/playground dev` |
 | Format | `pnpm format` |

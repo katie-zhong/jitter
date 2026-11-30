@@ -1,0 +1,4 @@
+{
+  "extends": "@jitter/config/tsconfig.base.json",
+  "include": ["src", "bench", "*.config.ts"]
+}

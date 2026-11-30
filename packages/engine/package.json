@@ -1,0 +1,27 @@
+{
+  "name": "@jitter/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./bench": "./bench/reference-scene.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "bench": "vitest run --config vitest.bench.config.ts"
+  },
+  "dependencies": {
+    "@chenglou/pretext": "1.0.0",
+    "@jitter/schema": "workspace:*"
+  },
+  "devDependencies": {
+    "@jitter/config": "workspace:*",
+    "@vitest/browser": "5.1.2",
+    "@vitest/browser-playwright": "5.1.2",
+    "playwright": "1.63.0",
+    "vitest": "5.1.2"
+  }
+}

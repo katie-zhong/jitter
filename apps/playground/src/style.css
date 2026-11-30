@@ -1,0 +1,89 @@
+:root {
+  color-scheme: light;
+  --bar-bg: #f4f2ee;
+  --bar-fg: #1d1b18;
+  --line: #d8d3ca;
+  --accent: #e4572e;
+  --canvas: #e9e6e0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font:
+    14px/1.4 Inter,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  background: var(--canvas);
+  color: var(--bar-fg);
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  padding: 10px 16px;
+  background: var(--bar-bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.bar label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.stats {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 10;
+  margin: 0;
+  padding: 10px 12px;
+  font:
+    12px/1.45 'JetBrains Mono',
+    ui-monospace,
+    monospace;
+  background: rgb(29 27 24 / 0.88);
+  color: #f4f2ee;
+  border-radius: 8px;
+  pointer-events: none;
+  white-space: pre;
+}
+
+.viewport {
+  position: relative;
+  padding: 24px 16px 120px;
+  overflow-x: hidden;
+}
+
+.host {
+  position: relative;
+  margin: 0 auto;
+  max-width: 100%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  touch-action: none;
+}
+
+.overlay {
+  position: absolute;
+  pointer-events: none;
+}
+
+.overlay div {
+  position: absolute;
+  outline: 1px dashed rgb(228 87 46 / 0.7);
+}
+
+.overlay div[data-type='frame'] {
+  outline-color: rgb(23 190 187 / 0.8);
+}

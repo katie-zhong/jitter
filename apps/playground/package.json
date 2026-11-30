@@ -1,0 +1,25 @@
+{
+  "name": "@jitter/playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@jitter/engine": "workspace:*",
+    "@jitter/render-dom": "workspace:*",
+    "@jitter/schema": "workspace:*"
+  },
+  "devDependencies": {
+    "@jitter/config": "workspace:*",
+    "vite": "8.4.0",
+    "vitest": "5.1.2",
+    "@types/node": "22.20.7"
+  }
+}
