@@ -1,7 +1,12 @@
 # apps/api: Jitter REST API
 
 Hono on Node (TypeScript, strict). Serves `/api/v1/*`: auth/session, projects, documents,
-assets (images, fonts), and font metadata. Postgres via Drizzle. Object storage is S3-compatible.
+assets (images, fonts), workspaces, and font metadata. Backed by **Supabase**: Postgres queried
+with Drizzle, Supabase Storage for assets, Supabase Auth for identity.
+
+- The API verifies the Supabase access token (JWT) on every non-public request. It is the only
+  component that holds the Supabase service key. The web app uses only the public anon key, for sign-in.
+- Row-level security is enabled on every table as a second line of defense.
 
 ## Commands (run from `apps/api/`)
 

@@ -25,6 +25,11 @@ text and computes line breaks without DOM reflow.
 | Breakpoints | In v1 | Decided |
 | Accounts and cloud save | Yes, as its own phase after a local-first MVP. Multiplayer later, but the data model must allow it | Decided |
 | Fonts | Google Fonts picker in v1. User uploads later | Decided |
+| Default page type for web exports | Scrolling article (height grows with content). Fixed-viewport posters are an option | Decided |
+| Content binding | In v1: engineers feed text and images into named slots via props/attributes | Decided |
+| Figma import | In the final product, not v1 | Decided |
+| Customers | Individuals and small teams (1–5 people), so cloud phase includes shared workspaces | Decided |
+| Builder | One engineer. Phases run sequentially; estimates in §11 are solo | Decided |
 
 ---
 
@@ -32,14 +37,14 @@ text and computes line breaks without DOM reflow.
 
 | Layer | Choice | Status |
 |---|---|---|
-| Language | **TypeScript end-to-end** (strict) | Proposed (replaces the initial Python/FastAPI + Next.js idea, see below) |
-| Monorepo | pnpm workspaces + Turborepo | Proposed |
+| Language | **TypeScript end-to-end** (strict) | Decided (replaces the initial Python/FastAPI + Next.js idea, see below) |
+| Monorepo | pnpm workspaces + Turborepo | Decided |
 | Web app | Next.js App Router, Tailwind CSS (app chrome only) | Decided |
-| Editor UI | React (panels only), stage driven by engine outside React | Proposed |
-| API | Hono on Node, REST under `/api/v1/*`, `@hono/zod-openapi` | Proposed |
-| Contracts and doc format | zod in `packages/schema` (single source of truth) | Proposed |
-| Database / storage / auth | Postgres (Drizzle), S3-compatible storage, managed auth. Supabase is the suggested provider | Proposed |
-| Tests | Vitest (browser mode for engine/renderers), Playwright e2e | Proposed |
+| Editor UI | React (panels only), stage driven by engine outside React | Decided |
+| API | Hono on Node, REST under `/api/v1/*`, `@hono/zod-openapi` | Decided |
+| Contracts and doc format | zod in `packages/schema` (single source of truth) | Decided |
+| Database / storage / auth | **Supabase**: Postgres (queried with Drizzle from `apps/api`), Supabase Storage, Supabase Auth. The API verifies Supabase JWTs and is the only component holding the service key | Decided |
+| Tests | Vitest (browser mode for engine/renderers), Playwright e2e | Decided |
 | ML vision (later) | Python `services/vision` (FastAPI, uv, ruff, mypy) | Proposed, deferred |
 
 **Why TypeScript end-to-end instead of a Python backend:**
@@ -106,6 +111,9 @@ Doc (JSON, zod-validated) → resolve(breakpoint, constraints, units) → behavi
 - **Doc storage:** normalized, id-keyed nodes and patch-based edits, so it stays CRDT-compatible
   (Yjs) for multiplayer later. The doc format is versioned with migrations.
 
+Because Figma import is planned (Phase 6), node and container concepts stay close to Figma's
+(frames, constraints, Auto Layout, text styles), so the mapping is direct.
+
 Node types (initial): `Frame`, `Story`, `FitText`, `Obstacle`, `Image`, `DropCap`, `PullQuote`,
 `AsciiField`, plus containers (`free`, and later `flow`).
 
@@ -171,7 +179,7 @@ height, media, and embedding (component width ≠ window width).
   cascading desktop-first. The UI shows overrides and offers "reset to base".
 - **Units:** px, %, `cqw`/`cqh`, and `clamp(min, fluid, max)`. Expressions are an escape hatch for engineers.
 - **Scale-to-fit** page mode for posters (uniform scale, no relayout).
-- **Page height mode:** fixed / content / viewport. **Overflow policy** per story.
+- **Page height mode:** fixed / content / viewport. **Default: content** (scrolling article). **Overflow policy** per story.
 - **v1 scope:** free containers, constraints, units, breakpoints with overrides for position, size,
   visibility, font size, columns and obstacle scale, scale-to-fit, and both height modes.
 
@@ -204,41 +212,47 @@ height, media, and embedding (component width ≠ window width).
   - a React component (`<JitterScene doc={…} />`).
 - All are client-rendered. SSR/no-JS gets semantic text in reading order.
 - Exports set `<html lang>`, include font loading, and bake precomputed hulls and palettes.
-- **Later:** PNG/video export from the canvas renderer, content binding/slots for engineers, a
-  Figma importer, and a Jitter MCP/agent API over the doc format.
+- **Content binding (v1):** stories and images can be marked as named **slots** in the editor. Exports
+  accept slot values: `<JitterScene doc={…} slots={{ headline: '…', hero: imgUrl }} />`, or
+  `slots` property / `data-slot-*` attributes on the web component. Slot values are validated by a
+  per-doc schema generated from the slot definitions. Changing a slot's text re-prepares only that story.
+- **Later:** PNG/video export from the canvas renderer, a Figma importer (§11), and a Jitter MCP/agent
+  API over the doc format.
 
 ---
 
 ## 10. Accounts and cloud
 
 - MVP is local-first (IndexedDB).
-- The cloud phase (about 3–4 engineer-weeks, including font uploads) covers auth, projects,
-  autosave of doc JSON, and asset storage. Sharing links and version history add about 1 week each.
+- The cloud phase (about 4–5 engineer-weeks) covers auth, **workspaces with members and roles
+  (owner / editor / viewer) for teams of 1–5**, projects, autosave of doc JSON, asset storage and
+  font uploads. Sharing links and version history add about 1 week each.
+- Supabase row-level security is enabled on every table as defense in depth, even though all access
+  goes through `apps/api`.
 - Multiplayer later: Yjs + a hosted provider (about 3–5 weeks), enabled by the id-keyed, patch-based doc model.
 - Uploaded fonts: the user is responsible for embed licensing. Exports ship the font file.
 
 ---
 
-## 11. Roadmap (one-engineer estimates)
+## 11. Roadmap (solo-builder estimates, sequential)
 
 | Phase | Scope | Est. |
 |---|---|---|
 | 0. Engine spike + perf harness | Doc schema v0 with value/override types; frames, threading, circle/rect/polygon obstacles with multi-interval scanlines, regions, fit text; DOM renderer; editorial demo rebuilt from JSON; perf gate | 2–3 wk |
-| 1. Editor MVP | Stage (pan, zoom, select, transform, snap), layers, inspector, story panel with runs, Google Fonts and font manager, breakpoints, constraints, scale-to-fit, undo, IndexedDB save, all three export forms | 7–9 wk |
+| 1. Editor MVP | Stage (pan, zoom, select, transform, snap), layers, inspector, story panel with runs, Google Fonts and font manager, breakpoints, constraints, scale-to-fit, undo, IndexedDB save, all three export forms, content slots | 8–10 wk |
 | 2. Priority demos at parity | Editorial, dynamic layout, ASCII field. Canvas renderer v1 | 5–7 wk |
-| 3. Accounts and cloud *(parallel to 2)* | Auth, projects, autosave, assets, font uploads | 3–4 wk |
+| 3. Accounts and cloud | Supabase auth, workspaces and roles, projects, autosave, assets, font uploads | 4–5 wk |
 | 4. Images × text | §6.2 except curved/kinetic. Flow containers and justified distribution | 6–8 wk |
 | 5. Kinetic type | Text on path, per-letter behaviors, PNG/video export | 4–6 wk |
-| Later | ML segmentation, multiplayer, Figma import, MCP/agent API, content binding, OpenType features, version history | — |
+| 6. Figma import | Figma REST API: frames → containers, text → stories and text styles, images → image nodes, Auto Layout → flow containers (so it follows Phase 4) | 3–5 wk |
+| Later | ML segmentation, multiplayer, MCP/agent API, OpenType features, version history | — |
+
+Total through Phase 6: about **32–44 weeks** (roughly 8–11 months) for one builder. Phases 0–1
+(about 10–13 weeks) give a usable editor with exports.
 
 ---
 
 ## 12. Open questions
 
-1. Confirm the **TypeScript end-to-end stack** (§2) over Python/FastAPI.
-2. Confirm the **responsive hybrid model** (§7).
-3. The default height model for web exports: viewport poster or scrolling article?
-4. Content binding (slots fed by props/CMS) in v1?
-5. Figma import priority (it affects how closely nodes mirror Figma frames and Auto Layout)?
-6. Team size and timeline target?
-7. The auth/DB provider (Supabase suggested)?
+1. Confirm the **responsive hybrid model** (§7). It shapes the doc schema, so it must be settled
+   before Phase 0 ends.
