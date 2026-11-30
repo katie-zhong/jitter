@@ -123,6 +123,68 @@ describe('DomRenderer', () => {
     expect(r.isSettled).toBe(true)
   })
 
+  it('paints images keyed by node, without reloading moved ones', () => {
+    const r = mount()
+    const base = layout(100)
+    const img = {
+      nodeId: 'pic',
+      src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
+      alt: 'a dot',
+      box: { x: 10, y: 20, w: 100, h: 50, rotation: 0 },
+      fit: 'contain' as const,
+      opacity: 1,
+    }
+    r.render({ ...base, images: [img] })
+    const el = host.querySelector<HTMLImageElement>('[data-jitter=images] img')!
+    expect(el.alt).toBe('a dot')
+    expect(el.style.transform).toBe('translate(10px, 20px)')
+    expect(el.style.objectFit).toBe('contain')
+
+    const srcSets: string[] = []
+    const observer = new MutationObserver((m) =>
+      m.forEach((x) => x.attributeName === 'src' && srcSets.push('src')),
+    )
+    observer.observe(el, { attributes: true })
+    r.render({ ...base, images: [{ ...img, box: { ...img.box, x: 40, rotation: 15 } }] })
+    observer.takeRecords().forEach((x) => x.attributeName === 'src' && srcSets.push('src'))
+    expect(srcSets).toEqual([])
+    expect(host.querySelector('[data-jitter=images] img')).toBe(el)
+    expect(el.style.transform).toBe('translate(40px, 20px) rotate(15deg)')
+
+    r.render({ ...base, images: [] })
+    expect(host.querySelector('[data-jitter=images] img')).toBeNull()
+  })
+
+  it('is not broken by host page CSS resets', () => {
+    const style = document.createElement('style')
+    style.textContent =
+      'img { max-width: 100%; height: auto; margin: 20px; } div { line-height: 3; }'
+    document.head.append(style)
+    try {
+      const r = mount()
+      const base = layout(100)
+      r.render({
+        ...base,
+        images: [
+          {
+            nodeId: 'pic',
+            src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
+            alt: '',
+            box: { x: 10, y: 20, w: 100, h: 50, rotation: 0 },
+            fit: 'contain',
+            opacity: 1,
+          },
+        ],
+      })
+      const rect = host.querySelector('[data-jitter=images] img')!.getBoundingClientRect()
+      expect([rect.width, rect.height]).toEqual([100, 50])
+      const line = host.querySelector<HTMLElement>('[data-jitter=text] > div')!
+      expect(line.getBoundingClientRect().height).toBe(base.texts[0]!.lineHeight)
+    } finally {
+      style.remove()
+    }
+  })
+
   it('applies the poster scale', () => {
     const r = mount()
     const list = { ...layout(100), scale: 0.5 }

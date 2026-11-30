@@ -239,7 +239,8 @@ height, media, and embedding (component width ≠ window width).
 | Phase | Scope | Est. |
 |---|---|---|
 | 0. Engine spike + perf harness | Doc schema v0 with value/override types; frames, threading, circle/rect/polygon obstacles with multi-interval scanlines, regions, fit text; DOM renderer; editorial demo rebuilt from JSON; perf gate | 2–3 wk |
-| 1. Editor MVP | Stage (pan, zoom, select, transform, snap), layers, inspector, story panel with runs, Google Fonts and font manager, breakpoints, constraints, scale-to-fit, undo, IndexedDB save, all three export forms, content slots | 8–10 wk |
+| 1a. **MVP1** (done) | Editor slice + images, pulled forward from Phases 2/4 at the product owner's request: drag-and-drop text blocks, headlines, shapes and image files; images wrap text by outline or box; select/move/resize; layers; breakpoint-aware inspector; templates; IndexedDB autosave; JSON import/export | — |
+| 1b. MVP2 | Rest of the editor MVP: undo/redo, Google Fonts picker, export as HTML / web component / React, content slots at runtime, snapping, multi-select, rich text runs | 5–7 wk |
 | 2. Priority demos at parity | Editorial, dynamic layout, ASCII field. Canvas renderer v1 | 5–7 wk |
 | 3. Accounts and cloud | Supabase auth, workspaces and roles, projects, autosave, assets, font uploads | 4–5 wk |
 | 4. Images × text | §6.2 except curved/kinetic. Flow containers and justified distribution | 6–8 wk |
@@ -293,6 +294,45 @@ Known limitations (scheduled, not bugs):
 - No accessible reading-order mirror yet; line nodes are real DOM text in reading order once
   `settle()` runs (Phase 1, with exports).
 
+### MVP1: editor slice with images (done)
+
+Scope agreed with the product owner: an editor slice plus images (image nodes moved forward from
+Phases 2/4), starting both from your own files and from starter templates modelled on the reference
+images. Undo, the Google Fonts picker, exports and accounts move to MVP2.
+
+Built:
+- `@jitter/schema` v2: `image` nodes (asset, fit, wrap, `wrapShape: box | alpha`, baked `hull`,
+  opacity) and `doc.assets`; tested v1→v2 migration. Asset `src` must be a `data:image/`, https or
+  same-origin URL (images are painted with `<img>`, so SVG scripts never run).
+- `@jitter/engine`: images in the RenderList; text wraps an image by its drawn rectangle or by its
+  opaque outline (`alphaHull`, run once at import, stored in the doc); `boxToLayout`, the exact
+  inverse of `resolveBox` for every constraint (tested), used to write back drags at any width.
+- `@jitter/render-dom`: image layer keyed by node (moving never reloads), immune to host-page CSS
+  resets (a Tailwind preflight bug the e2e test caught).
+- `@jitter/editor` (React panels + a stage outside React):
+  - insert by dragging tiles, dropping image files or text, pasting, or clicking;
+  - select, move, resize (rotation-aware hit testing), arrow-key nudge, delete;
+  - layers (visibility per breakpoint, order) and a breakpoint-aware inspector: edits at Tablet or
+    Phone write sparse overrides, marked with a dot and individually resettable;
+  - preview width tabs and slider; templates: editorial spread, image-wrap poster, text in a shape,
+    blank; IndexedDB autosave; JSON import/export; 8 preset Google fonts.
+- `apps/web`: Next.js App Router shell, `/editor` (client-only), Tailwind.
+- Tests: 66 unit/browser tests, 7 Playwright end-to-end tests (drag-in, typing, dropping a
+  transparent PNG and checking text stays clear of its shape, drag-move reflow, phone overrides,
+  reload persistence, templates). Perf gate unchanged and passing (layout p95 ~1 ms, commit p95
+  ~3.2–3.5 ms, now the median of 5 rounds; an A/B against Phase 0 showed no regression).
+
+Known limitations (MVP2 or later):
+- No undo yet; deleting is immediate.
+- Image outlines keep one span per row: holes and concavities across a row are filled (fine for
+  most cut-outs; letterform-style holes need true contour tracing).
+- Images are stored inside the doc as data URLs (downscaled to 2400px). Fine locally; cloud save
+  moves them to object storage.
+- New blocks default to `scale` constraints; at phone widths they usually need a phone override
+  (the inspector makes that one edit). Smarter responsive defaults are an MVP2 candidate.
+- Text is edited in the inspector, not inline on the canvas. Frames still ignore rotation.
+- "Text in a shape" uses a circle region; arbitrary letterform regions need glyph outlines.
+
 ## 13. Open questions
 
-None blocking. Next: Phase 1 (editor MVP).
+None blocking. Next: MVP2 (undo, fonts picker, exports, content slots), then Phase 2.

@@ -26,6 +26,16 @@ export interface RenderShape {
   fill: string
 }
 
+/** An image, painted behind text with CSS object-fit. */
+export interface RenderImage {
+  nodeId: string
+  src: string
+  alt: string
+  box: Box
+  fit: 'contain' | 'cover'
+  opacity: number
+}
+
 /** Every visible node's final box, for hit-testing and editor overlays. */
 export interface RenderBox {
   nodeId: string
@@ -43,6 +53,7 @@ export interface RenderList {
   /** Breakpoint ids in effect, widest first. */
   breakpoints: string[]
   shapes: RenderShape[]
+  images: RenderImage[]
   texts: RenderText[]
   boxes: RenderBox[]
   /** Story ids whose text didn't fit (overflow: clip). */

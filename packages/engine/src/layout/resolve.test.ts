@@ -1,6 +1,6 @@
 import { Doc, DOC_VERSION, NodeLayout, type DocInput } from '@jitter/schema'
 import { describe, expect, it } from 'vitest'
-import { activeBreakpoints, resolveBox, resolveLength, resolveScene } from './resolve'
+import { activeBreakpoints, boxToLayout, resolveBox, resolveLength, resolveScene } from './resolve'
 
 const W0 = 1000
 const vh = 800
@@ -144,5 +144,23 @@ describe('breakpoint cascade', () => {
     expect(scene.width).toBe(W0)
     expect(scene.scale).toBe(0.5)
     expect(scene.byId.has('o')).toBe(true)
+  })
+})
+
+describe('boxToLayout', () => {
+  it('is the exact inverse of resolveBox for every constraint and width', () => {
+    const box = { x: 137, y: 420, w: 260, h: 180 }
+    for (const constraintX of ['left', 'right', 'center', 'stretch', 'scale'] as const) {
+      for (const constraintY of ['top', 'scale'] as const) {
+        for (const width of [390, 800, 1000, 1440]) {
+          const back = boxToLayout(box, { constraintX, constraintY }, width, W0)
+          const resolved = resolveBox(layout({ ...back, constraintX, constraintY }), width, W0, vh)
+          expect(resolved.x).toBeCloseTo(box.x, 9)
+          expect(resolved.y).toBeCloseTo(box.y, 9)
+          expect(resolved.w).toBeCloseTo(box.w, 9)
+          expect(resolved.h).toBeCloseTo(box.h, 9)
+        }
+      }
+    }
   })
 })

@@ -98,6 +98,41 @@ describe('Doc schema', () => {
     expect(doc.stories.main?.overrides?.phone).toEqual({ style: { size: 15 } })
   })
 
+  it('parses image nodes against the asset table', () => {
+    const asset = {
+      id: 'img1',
+      name: 'vase.png',
+      mime: 'image/png',
+      width: 400,
+      height: 600,
+      src: 'data:image/png;base64,AAAA',
+    }
+    const image = {
+      type: 'image',
+      id: 'pic',
+      layout: { x: 0, y: 0, w: 200, h: 300 },
+      asset: 'img1',
+    }
+    const ok = minimalDoc()
+    ok.nodes.pic = image as never
+    ok.order = [...ok.order, 'pic']
+    ok.assets = { img1: asset as never }
+    const doc = Doc.parse(ok)
+    const pic = doc.nodes.pic
+    expect(pic?.type === 'image' && [pic.fit, pic.wrapShape, pic.hull, pic.wrap]).toEqual([
+      'contain',
+      'box',
+      null,
+      { padX: 16, padY: 6 },
+    ])
+
+    const missing = { ...ok, assets: {} }
+    expect(Doc.safeParse(missing).success).toBe(false)
+
+    const badSrc = { ...ok, assets: { img1: { ...asset, src: 'javascript:alert(1)' } as never } }
+    expect(Doc.safeParse(badSrc).success).toBe(false)
+  })
+
   it('rejects unknown properties (strict)', () => {
     const input = minimalDoc() as unknown as Record<string, unknown>
     input.extra = true

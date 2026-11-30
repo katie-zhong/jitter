@@ -11,7 +11,7 @@ import { expect, it } from 'vitest'
 import { DomRenderer } from '../src'
 
 const FRAMES = 300
-const ROUNDS = 3
+const ROUNDS = 5
 
 it('reference scene commits to the DOM within the frame budget', async () => {
   await document.fonts.load('18px Inter', 'abc')

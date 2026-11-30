@@ -37,6 +37,29 @@ export const Page = z
   .strict()
 export type Page = z.infer<typeof Page>
 
+/** Image file referenced by image nodes. */
+export const Asset = z
+  .object({
+    id: Id,
+    name: z.string().max(200),
+    mime: z.enum(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml']),
+    /** Intrinsic pixel size. */
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    /**
+     * A `data:image/...` URL (stored in the doc while projects are local-only), an https URL, or a
+     * same-origin path. Painted with <img>, so SVG scripts never run.
+     */
+    src: z
+      .string()
+      .refine(
+        (s) => s.startsWith('data:image/') || s.startsWith('https://') || s.startsWith('/'),
+        'src must be a data:image URL, an https URL or a same-origin path',
+      ),
+  })
+  .strict()
+export type Asset = z.infer<typeof Asset>
+
 export const Doc = z
   .object({
     version: z.literal(DOC_VERSION),
@@ -51,6 +74,7 @@ export const Doc = z
     /** Paint order, back to front. Every node appears exactly once. */
     order: z.array(Id),
     stories: z.record(Id, Story).default({}),
+    assets: z.record(Id, Asset).default({}),
   })
   .strict()
   .superRefine((doc, ctx) => {
@@ -124,6 +148,24 @@ export const Doc = z
             message: `unknown breakpoint ${bp}`,
             path: ['nodes', key, 'overrides'],
           })
+      }
+    }
+    for (const [key, asset] of Object.entries(doc.assets)) {
+      if (asset.id !== key) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `asset key ${key} != id ${asset.id}`,
+          path: ['assets', key],
+        })
+      }
+    }
+    for (const [key, node] of Object.entries(doc.nodes)) {
+      if (node.type === 'image' && !(node.asset in doc.assets)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `image ${key}: unknown asset ${node.asset}`,
+          path: ['nodes', key, 'asset'],
+        })
       }
     }
     if (doc.page.heightMode === 'fixed' && doc.page.height === undefined) {

@@ -1,5 +1,6 @@
 import js from '@eslint/js'
 import prettier from 'eslint-config-prettier'
+import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
 /** Shared flat config for every workspace. Formatting is Prettier's job, so its rules are disabled. */
@@ -21,6 +22,10 @@ export default tseslint.config(
       // `!`; guarding every access there costs real time. External data is parsed with zod instead.
       '@typescript-eslint/no-non-null-assertion': 'off',
     },
+  },
+  {
+    files: ['**/*.tsx'],
+    ...reactHooks.configs.flat.recommended,
   },
   prettier,
 )

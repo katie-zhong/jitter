@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+/* The editor's panels live in the workspace package; Tailwind must scan its classes too. */
+@source '../../../../packages/editor/src';
+
+html,
+body {
+  height: 100%;
+  background: #f5f5f4;
+}

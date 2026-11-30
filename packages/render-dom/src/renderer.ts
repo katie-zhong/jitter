@@ -1,4 +1,4 @@
-import type { RenderList, RenderShape, RenderText } from '@jitter/engine'
+import type { RenderImage, RenderList, RenderShape, RenderText } from '@jitter/engine'
 
 export interface CommitStats {
   /** Line nodes whose text was rewritten. */
@@ -28,6 +28,12 @@ interface LineState {
   color: string
 }
 
+interface ImageState {
+  el: HTMLImageElement
+  src: string
+  key: string
+}
+
 interface ShapeState {
   el: SVGPathElement
   d: string
@@ -49,6 +55,8 @@ export class DomRenderer {
   /** Time DOM order last matched reading order, or null while it may differ. */
   private orderedSince: number | null = 0
   private readonly shapes: ShapeState[] = []
+  private readonly images = new Map<string, ImageState>()
+  private readonly imageLayer: HTMLDivElement
   private size = { width: -1, height: -1, scale: -1, background: '' }
 
   constructor(private readonly host: HTMLElement) {
@@ -79,7 +87,11 @@ export class DomRenderer {
     this.textLayer.dataset.jitter = 'text'
     Object.assign(this.textLayer.style, { position: 'absolute', left: '0', top: '0' })
 
-    this.stage.append(this.svg, this.textLayer)
+    this.imageLayer = doc.createElement('div')
+    this.imageLayer.dataset.jitter = 'images'
+    Object.assign(this.imageLayer.style, { position: 'absolute', left: '0', top: '0' })
+
+    this.stage.append(this.svg, this.imageLayer, this.textLayer)
     this.sizer.append(this.stage)
     host.append(this.sizer)
   }
@@ -94,6 +106,7 @@ export class DomRenderer {
     const stats: CommitStats = { textWrites: 0, styleWrites: 0, created: 0, removed: 0, ms: 0 }
     this.renderFrame(list)
     this.renderShapes(list.shapes, stats)
+    this.renderImages(list.images)
     this.renderTexts(list.texts, stats)
     stats.ms = performance.now() - t0
     return stats
@@ -103,6 +116,7 @@ export class DomRenderer {
     this.sizer.remove()
     this.lines.length = 0
     this.shapes.length = 0
+    this.images.clear()
   }
 
   private renderFrame(list: RenderList): void {
@@ -274,6 +288,70 @@ export class DomRenderer {
       styled = true
     }
     return styled
+  }
+
+  /** Images are keyed by node id so a moved image never has its `src` reset (which would reload it). */
+  private renderImages(images: readonly RenderImage[]): void {
+    const seen = new Set<string>()
+    for (const img of images) {
+      seen.add(img.nodeId)
+      let state = this.images.get(img.nodeId)
+      if (state === undefined) {
+        const el = this.host.ownerDocument.createElement('img')
+        el.draggable = false
+        el.decoding = 'async'
+        Object.assign(el.style, {
+          position: 'absolute',
+          left: '0',
+          top: '0',
+          transformOrigin: 'center',
+          pointerEvents: 'none',
+          userSelect: 'none',
+          // Host pages often style <img> globally (CSS resets set max-width: 100%, height: auto);
+          // the renderer must not inherit those, or images collapse inside the zero-width layer.
+          maxWidth: 'none',
+          maxHeight: 'none',
+          margin: '0',
+          padding: '0',
+          border: '0',
+          display: 'block',
+        })
+        el.dataset.node = img.nodeId
+        this.imageLayer.append(el)
+        state = { el, src: '', key: '' }
+        this.images.set(img.nodeId, state)
+      }
+      if (state.src !== img.src) {
+        state.el.src = img.src
+        state.src = img.src
+      }
+      const { x, y, w, h, rotation } = img.box
+      const key = `${x}|${y}|${w}|${h}|${rotation}|${img.fit}|${img.opacity}|${img.alt}`
+      if (state.key !== key) {
+        Object.assign(state.el.style, {
+          width: `${w}px`,
+          height: `${h}px`,
+          objectFit: img.fit,
+          opacity: img.opacity === 1 ? '' : String(img.opacity),
+          transform: `translate(${x}px, ${y}px)${rotation === 0 ? '' : ` rotate(${rotation}deg)`}`,
+        })
+        state.el.alt = img.alt
+        state.key = key
+      }
+    }
+    for (const [id, state] of this.images) {
+      if (!seen.has(id)) {
+        state.el.remove()
+        this.images.delete(id)
+      }
+    }
+    // Keep paint order: later images on top.
+    let cursor = this.imageLayer.firstChild
+    for (const img of images) {
+      const el = this.images.get(img.nodeId)!.el
+      if (cursor === el) cursor = cursor.nextSibling
+      else this.imageLayer.insertBefore(el, cursor)
+    }
   }
 
   private renderShapes(shapes: readonly RenderShape[], _stats: CommitStats): void {

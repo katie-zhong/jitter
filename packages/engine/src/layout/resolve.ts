@@ -146,6 +146,46 @@ export function resolveBox(
   return { x, y, w, h: Math.max(0, h), rotation: layout.rotation }
 }
 
+/**
+ * The exact inverse of `resolveBox` for px lengths: the layout values (in design-width space) that
+ * resolve to `box` at page width `width` under the layout's constraints. The editor uses it to write
+ * back a box the user moved or resized at any preview width.
+ */
+export function boxToLayout(
+  box: { x: number; y: number; w: number; h: number },
+  constraints: Pick<NodeLayout, 'constraintX' | 'constraintY'>,
+  width: number,
+  designWidth: number,
+): { x: number; y: number; w: number; h: number } {
+  const ratio = designWidth / width
+  let x: number
+  let w: number
+  switch (constraints.constraintX) {
+    case 'left':
+      x = box.x
+      w = box.w
+      break
+    case 'right':
+      x = box.x - width + designWidth
+      w = box.w
+      break
+    case 'center':
+      x = box.x - width / 2 + designWidth / 2
+      w = box.w
+      break
+    case 'stretch':
+      x = box.x
+      w = box.w - width + designWidth
+      break
+    case 'scale':
+      x = box.x * ratio
+      w = box.w * ratio
+      break
+  }
+  const vertical = constraints.constraintY === 'scale' ? ratio : 1
+  return { x, y: box.y * vertical, w, h: box.h * vertical }
+}
+
 export interface ResolvedNode {
   node: Node
   box: Box

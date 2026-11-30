@@ -189,6 +189,52 @@ export const ObstacleNode = z
   .strict()
 export type ObstacleNode = z.infer<typeof ObstacleNode>
 
-export const Node = z.discriminatedUnion('type', [FrameNode, FitTextNode, ObstacleNode])
+// ---- image: a picture text can wrap around ---------------------------------------------------------
+
+const ImageFit = z.enum(['contain', 'cover'])
+/** `box`: wrap around the drawn rectangle. `alpha`: wrap around the opaque outline (`hull`). */
+const WrapShape = z.enum(['box', 'alpha'])
+
+const imageProps = {
+  /** Key into `doc.assets`. */
+  asset: Id,
+  alt: z.string().max(500).default(''),
+  /** How the image sits in its box (CSS object-fit). */
+  fit: ImageFit.default('contain'),
+  /** How text keeps clear of the image; null lets text run over it. */
+  wrap: Wrap.nullable().default({ padX: 16, padY: 6 }),
+  wrapShape: WrapShape.default('box'),
+  /**
+   * Opaque outline baked at import time, normalized to the image's own pixel size: (0,0) its
+   * top-left, (1,1) its bottom-right. Used when `wrapShape` is `alpha`. Null for opaque images.
+   */
+  hull: z.array(Point).min(3).nullable().default(null),
+  opacity: z.number().min(0).max(1).default(1),
+}
+
+export const ImageNode = z
+  .object({
+    type: z.literal('image'),
+    ...base,
+    ...imageProps,
+    overrides: z
+      .record(
+        Id,
+        z
+          .object({
+            ...baseOverride,
+            fit: ImageFit.optional(),
+            wrap: Wrap.nullable().optional(),
+            wrapShape: WrapShape.optional(),
+            opacity: z.number().min(0).max(1).optional(),
+          })
+          .strict(),
+      )
+      .optional(),
+  })
+  .strict()
+export type ImageNode = z.infer<typeof ImageNode>
+
+export const Node = z.discriminatedUnion('type', [FrameNode, FitTextNode, ObstacleNode, ImageNode])
 export type Node = z.infer<typeof Node>
 export type NodeType = Node['type']

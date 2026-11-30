@@ -7,7 +7,14 @@ import {
   type FlowResult,
   type Obstacle,
 } from './layout/flow'
-import type { RenderBox, RenderList, RenderShape, RenderText } from './layout/render-list'
+import type {
+  RenderBox,
+  RenderImage,
+  RenderList,
+  RenderShape,
+  RenderText,
+} from './layout/render-list'
+import { imageWrapShape } from './layout/image'
 import {
   applyStoryOverrides,
   resolveLength,
@@ -49,6 +56,7 @@ export class Engine {
       name !== undefined ? (env.slots?.[name] ?? fallback) : fallback
 
     const shapes: RenderShape[] = []
+    const images: RenderImage[] = []
     const texts: RenderText[] = []
     const boxes: RenderBox[] = []
     const obstacles: Obstacle[] = []
@@ -109,6 +117,28 @@ export class Engine {
           })
         }
         effectiveBottom.set(node.id, box.y + fit.height)
+      } else if (node.type === 'image') {
+        const asset = doc.assets[node.asset]
+        if (asset !== undefined) {
+          images.push({
+            nodeId: node.id,
+            src: asset.src,
+            alt: node.alt,
+            box,
+            fit: node.fit,
+            opacity: node.opacity,
+          })
+          if (node.wrap !== null) {
+            const placed = imageWrapShape(node, asset, box)
+            obstacles.push({
+              nodeId: node.id,
+              shape: placed.shape,
+              padX: node.wrap.padX,
+              padY: node.wrap.padY,
+            })
+          }
+        }
+        effectiveBottom.set(node.id, box.y + box.h)
       } else {
         effectiveBottom.set(node.id, box.y + box.h)
       }
@@ -178,6 +208,7 @@ export class Engine {
       background: doc.page.background,
       breakpoints: scene.active.map((bp) => bp.id),
       shapes,
+      images,
       texts,
       boxes,
       overflow,

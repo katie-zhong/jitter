@@ -10,7 +10,7 @@ dashboard, and the editor route (which mounts `@jitter/editor`).
 | Dev server | `pnpm dev` |
 | Typecheck | `pnpm typecheck` (`tsc --noEmit`) |
 | Lint | `pnpm lint` |
-| Test | `pnpm test` (Vitest) · `pnpm test:e2e` (Playwright; pass `--trace off` unless debugging) |
+| Test | `pnpm test:e2e` (builds, then Playwright against `next start`; traces off unless debugging) |
 
 ## Conventions
 

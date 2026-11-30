@@ -50,7 +50,7 @@
 
 ### benches
 - `bench/*.bench.test.ts` run the SPEC §8 reference scene in headless Chromium and gate on the
-  median p95 of 3 rounds (single rounds flap on shared machines). Don't loosen budgets to pass;
+  median p95 of 5 rounds (single rounds flap on shared machines). Don't loosen budgets to pass;
   find the cost.
 
 ### editor

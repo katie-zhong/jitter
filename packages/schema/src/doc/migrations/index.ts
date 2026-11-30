@@ -7,7 +7,10 @@ import { DOC_VERSION } from '../version'
  */
 export const MIGRATIONS: Readonly<
   Record<number, (raw: Record<string, unknown>) => Record<string, unknown>>
-> = {}
+> = {
+  // 1 → 2: image nodes need an asset table.
+  1: (raw) => ({ ...raw, assets: raw.assets ?? {} }),
+}
 
 export class DocVersionError extends Error {
   override name = 'DocVersionError'

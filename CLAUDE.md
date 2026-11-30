@@ -10,7 +10,7 @@ Visual drag-and-drop editor for text and image layouts, built on
 
 ```
 apps/
-  web/            Next.js App Router (strict TS, Tailwind): marketing, auth, dashboard, editor shell  (not created yet)
+  web/            Next.js App Router (strict TS, Tailwind): editor shell at /editor (marketing, auth, dashboard later)
   api/            Hono REST API on Node, all routes under /api/v1/*  (not created yet)
   playground/     Vite dev app: renders docs from JSON, drag obstacles, live perf stats
 packages/
@@ -72,5 +72,7 @@ Workspace-specific rules live in `apps/web/CLAUDE.md`, `apps/api/CLAUDE.md` and 
 | Lint / typecheck / test (all) | `pnpm lint` · `pnpm typecheck` · `pnpm test` |
 | One workspace | `pnpm --filter <name> <script>` |
 | Benchmarks (perf gate) | `pnpm bench` |
+| Editor (web app) | `pnpm --filter @jitter/web dev` → http://localhost:3000/editor |
+| End-to-end tests | `pnpm --filter @jitter/web test:e2e` (builds, then Playwright) |
 | Playground | `pnpm --filter @jitter/playground dev` |
 | Format | `pnpm format` |

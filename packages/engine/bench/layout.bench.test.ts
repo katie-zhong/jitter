@@ -10,7 +10,7 @@ import {
 } from './reference-scene'
 
 const FRAMES = 300
-const ROUNDS = 3
+const ROUNDS = 5
 
 it('reference scene lays out within the frame budget', async () => {
   await document.fonts.load('18px Inter', 'abc')
